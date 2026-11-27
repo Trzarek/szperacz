@@ -46,8 +46,9 @@ class _SzperaczCmState extends State<SzperaczCm> {
   List<Client> get _oczekujacy => widget.model.clients
       .where((c) => !c.authorized && !c.disconnected)
       .toList();
-  List<Client> get _aktywni =>
-      widget.model.clients.where((c) => c.authorized && !c.disconnected).toList();
+  List<Client> get _aktywni => widget.model.clients
+      .where((c) => c.authorized && !c.disconnected)
+      .toList();
 
   /// Ustawienie okna przy zmianie trybu (akceptacja / małe okienko).
   void _ustawOkno(String tryb, int ile) {
@@ -143,18 +144,14 @@ class _SzperaczCmState extends State<SzperaczCm> {
                           fontSize: 16,
                           color: sk(0xFFFFF3D6))),
                   SizedBox(height: 14),
-                  Klawisz3D(
-                    tekst: 'AKCEPTUJ JAKO ADMINISTRATOR',
-                    ikona: Icons.security_rounded,
-                    rodzaj: RodzajKlawisza.zloty,
-                    onTap: () => _akceptuj(c, administrator: true),
-                  ),
-                  SizedBox(height: 4),
+                  // 491.2: dwa duże klawisze, administrator mały pod spodem.
                   Row(children: [
                     Expanded(
                       child: Klawisz3D(
-                          tekst: 'AKCEPTUJ',
+                          tekst: 'ZEZWÓL',
                           ikona: Icons.check_rounded,
+                          wysokosc: 52,
+                          rozmiarNapisu: 16,
                           onTap: () => _akceptuj(c)),
                     ),
                     SizedBox(width: 10),
@@ -163,9 +160,20 @@ class _SzperaczCmState extends State<SzperaczCm> {
                           tekst: 'ODRZUĆ',
                           ikona: Icons.close_rounded,
                           rodzaj: RodzajKlawisza.czerwony,
+                          wysokosc: 52,
+                          rozmiarNapisu: 16,
                           onTap: () => _rozlacz(c)),
                     ),
                   ]),
+                  SizedBox(height: 6),
+                  Klawisz3D(
+                    tekst: 'ZEZWÓL JAKO ADMINISTRATOR',
+                    ikona: Icons.security_rounded,
+                    rodzaj: RodzajKlawisza.zloty,
+                    wysokosc: 28,
+                    rozmiarNapisu: 9,
+                    onTap: () => _akceptuj(c, administrator: true),
+                  ),
                 ],
               ),
             ),
@@ -182,7 +190,7 @@ class _SzperaczCmState extends State<SzperaczCm> {
         decoration: BoxDecoration(
           border: Border.all(color: sk(0xFFC9A227), width: 3),
           image: szperaczTekstura(),
-                color: szperaczKolorOkna(),
+          color: szperaczKolorOkna(),
         ),
         padding: EdgeInsets.fromLTRB(10, 6, 10, 4),
         child: Column(

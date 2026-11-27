@@ -1528,7 +1528,7 @@ class _SzperaczKlientState extends State<SzperaczKlient> {
               ],
             ),
             _opis('Podaj numer i kod serwisantowi MINITEL.\n'
-                'Gdy się połączy, kliknij AKCEPTUJ.'),
+                'Gdy się połączy, kliknij ZEZWÓL.'),
             SizedBox(height: 6),
             // 491.4: wejście serwisanta schowane w małym napisie (dalej PIN).
             TextButton(
@@ -1734,6 +1734,54 @@ class _SzperaczOperatorState extends State<SzperaczOperator> {
     _zglosPolaczenie(id);
   }
 
+  /// 490.2: ostatnie połączenia jak w AnyDesk — klik = łączy od razu.
+  List<Widget> _ostatnie() {
+    final ksiazka = {for (final k in _wczytajKsiazke()) k.id: k};
+    final ids = szperaczOstatnie();
+    if (ids.isEmpty) return [];
+    return [
+      SizedBox(height: 12),
+      szperaczEtykieta('OSTATNIE POŁĄCZENIA'),
+      SizedBox(height: 4),
+      for (final id in ids)
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () {
+              _numer.text = id;
+              connect(context, id, password: ksiazka[id]?.haslo);
+              _zglosPolaczenie(id);
+              setState(() {});
+            },
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              child: Row(children: [
+                Icon(Icons.computer_rounded, size: 16, color: _K.zlotoJasne),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                      ksiazka[id]?.nazwa.isNotEmpty == true
+                          ? ksiazka[id]!.nazwa
+                          : id,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                          color: sk(0xFFFFF3D6))),
+                ),
+                Text(id,
+                    style: TextStyle(
+                        fontFamily: 'SzperaczMono',
+                        fontSize: 11,
+                        color: _K.opis)),
+              ]),
+            ),
+          ),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final model = gFFI.serverModel;
@@ -1853,9 +1901,10 @@ class _SzperaczOperatorState extends State<SzperaczOperator> {
                 ),
               ],
             ),
+            ..._ostatnie(),
             TextButton(
               onPressed: () => szperaczTryb.value = null,
-              child: szperaczEtykieta('◀ WYBÓR'),
+              child: szperaczEtykieta('◀ WYJDŹ Z SERWISU'),
             ),
           ],
         ),
@@ -2486,7 +2535,20 @@ Future<void> szperaczPrzejmijRdp(
 }
 
 /// Wpis połączenia do rejestru na serwerze (202.2); serwer może zgłosić blokadę (204.1).
+const _kluczOstatnich = 'szperacz-ostatnie';
+
+/// 490.2: do 5 ostatnio łączonych numerów, najnowszy pierwszy.
+List<String> szperaczOstatnie() => bind
+    .mainGetLocalOption(key: _kluczOstatnich)
+    .split(',')
+    .where((s) => s.isNotEmpty)
+    .toList();
+
 Future<void> _zglosPolaczenie(String klient) async {
+  final ost = szperaczOstatnie()..remove(klient);
+  ost.insert(0, klient);
+  await bind.mainSetLocalOption(
+      key: _kluczOstatnich, value: ost.take(5).join(','));
   final d = _dopuszczenie();
   if (d == null) return;
   final o = await _zapytaj('zdarzenie', {
