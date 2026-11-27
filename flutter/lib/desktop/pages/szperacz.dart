@@ -1227,11 +1227,8 @@ class _SzperaczWyborState extends State<SzperaczWybor> {
     super.dispose();
   }
 
-  void _anuluj() => setState(() {
-        _pin = false;
-        _komunikat = '';
-        _kontroler.clear();
-      });
+  // 491.4: ANULUJ / Esc wraca do okna klienta.
+  void _anuluj() => szperaczTryb.value = null;
 
   Future<void> _wejdz() async {
     if (_czekam) return;
@@ -1360,37 +1357,16 @@ class _SzperaczWyborState extends State<SzperaczWybor> {
 
   @override
   Widget build(BuildContext context) {
-    szperaczStartSprawdzaniaWersji();
+    // 491.4: ekran tylko dla serwisanta — od razu pole PIN.
     return _naSrodku(
       SzperaczOkno(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _naglowek('POMOC ZDALNA'),
-            szperaczEtykieta('CO CHCESZ ZROBIĆ?'),
+            _naglowek('SERWIS'),
+            szperaczEtykieta('PIN SERWISANTA'),
             SizedBox(height: 12),
-            Klawisz3D(
-              tekst: 'KTOŚ ŁĄCZY SIĘ ZE MNĄ',
-              ikona: Icons.download_rounded,
-              wysokosc: 40,
-              rozmiarNapisu: 11,
-              onTap: () => szperaczTryb.value = 'klient',
-            ),
-            SizedBox(height: 6),
-            if (_pin)
-              _polePin()
-            else
-              Klawisz3D(
-                tekst: 'ŁĄCZĘ SIĘ Z KIMŚ',
-                ikona: Icons.upload_rounded,
-                rodzaj: RodzajKlawisza.czerwony,
-                wysokosc: 40,
-                rozmiarNapisu: 11,
-                onTap: () => setState(() {
-                  _pin = true;
-                  _komunikat = '';
-                }),
-              ),
+            _polePin(),
             if (_komunikat.isNotEmpty)
               Padding(
                 padding: EdgeInsets.only(top: 2),
@@ -1532,6 +1508,7 @@ class _SzperaczKlientState extends State<SzperaczKlient> {
 
   @override
   Widget build(BuildContext context) {
+    szperaczStartSprawdzaniaWersji();
     final model = gFFI.serverModel;
     return _naSrodku(
       SzperaczOkno(
@@ -1550,12 +1527,15 @@ class _SzperaczKlientState extends State<SzperaczKlient> {
                 _klodka(),
               ],
             ),
-            _opis('Gdy serwisant się połączy, pojawi się okienko —\n'
-                'kliknij w nim AKCEPTUJ.'),
+            _opis('Podaj numer i kod serwisantowi MINITEL.\n'
+                'Gdy się połączy, kliknij AKCEPTUJ.'),
             SizedBox(height: 6),
+            // 491.4: wejście serwisanta schowane w małym napisie (dalej PIN).
             TextButton(
-              onPressed: () => szperaczTryb.value = null,
-              child: szperaczEtykieta('◀ WRÓĆ DO WYBORU'),
+              onPressed: () => szperaczTryb.value = 'wybor',
+              child: Text('serwis',
+                  style:
+                      TextStyle(fontSize: 10, color: _K.opis.withOpacity(0.6))),
             ),
           ],
         ),
@@ -1709,6 +1689,7 @@ class SzperaczOperator extends StatefulWidget {
 
 class _SzperaczOperatorState extends State<SzperaczOperator> {
   final _numer = TextEditingController();
+  final _fokus = FocusNode();
   // 289.3: na czas sesji (okno ekranu klienta / plików) panel serwisanta się chowa.
   Timer? _timer;
   bool _schowany = false;
@@ -1738,6 +1719,7 @@ class _SzperaczOperatorState extends State<SzperaczOperator> {
   void dispose() {
     _timer?.cancel();
     _numer.dispose();
+    _fokus.dispose();
     super.dispose();
   }
 
@@ -1772,76 +1754,81 @@ class _SzperaczOperatorState extends State<SzperaczOperator> {
             szperaczEtykieta('MÓJ IDENTYFIKATOR'),
             SizedBox(height: 14),
             // Zielony klawisz = pole „ID KLIENTA” (186.2).
-            Container(
-              height: 44,
-              padding: EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: _K.zlotoSrednie, width: 2),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    sk(0xFF5CC08A),
-                    sk(0xFF1F8A50),
-                    sk(0xFF0B5A33),
-                    sk(0xFF053A1D)
-                  ],
-                  stops: [0.0, 0.3, 0.7, 1.0],
-                ),
-                boxShadow: [
-                  BoxShadow(color: sk(0xFF02200F), offset: Offset(0, 5)),
-                  BoxShadow(color: sk(0xFF011208), offset: Offset(0, 7)),
-                  BoxShadow(
-                      color: sk(0xB3000000),
-                      offset: Offset(0, 10),
-                      blurRadius: 12),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Text('ID KLIENTA',
-                      style: TextStyle(
-                          fontFamily: 'SzperaczSlab',
-                          fontSize: 10,
-                          color: Colors.white)),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(5),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [sk(0xFFD9C79F), sk(0xFFFFFBEE)],
-                          stops: [0.0, 0.3],
-                        ),
-                      ),
-                      child: TextField(
-                        controller: _numer,
-                        onSubmitted: (_) => _polacz(),
-                        style: TextStyle(
-                            fontFamily: 'SzperaczMono',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                            color: _K.wpis,
-                            shadows: []),
-                        cursorColor: _K.wpis,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          border: InputBorder.none,
-                          hintText: '123456789',
-                          hintStyle:
-                              TextStyle(color: sk(0xFF8A7A5A), shadows: []),
-                          contentPadding:
-                              EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                        ),
-                      ),
+            GestureDetector(
+                onTap: () => _fokus.requestFocus(),
+                child: Container(
+                  height: 44,
+                  padding: EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: _K.zlotoSrednie, width: 2),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        sk(0xFF5CC08A),
+                        sk(0xFF1F8A50),
+                        sk(0xFF0B5A33),
+                        sk(0xFF053A1D)
+                      ],
+                      stops: [0.0, 0.3, 0.7, 1.0],
                     ),
+                    boxShadow: [
+                      BoxShadow(color: sk(0xFF02200F), offset: Offset(0, 5)),
+                      BoxShadow(color: sk(0xFF011208), offset: Offset(0, 7)),
+                      BoxShadow(
+                          color: sk(0xB3000000),
+                          offset: Offset(0, 10),
+                          blurRadius: 12),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                  child: Row(
+                    children: [
+                      Text('ID KLIENTA',
+                          style: TextStyle(
+                              fontFamily: 'SzperaczSlab',
+                              fontSize: 10,
+                              color: Colors.white)),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(5),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [sk(0xFFD9C79F), sk(0xFFFFFBEE)],
+                              stops: [0.0, 0.3],
+                            ),
+                          ),
+                          child: TextField(
+                            controller: _numer,
+                            // 489: kursor od razu w polu, klik w cały pasek też ustawia fokus.
+                            focusNode: _fokus,
+                            autofocus: true,
+                            onSubmitted: (_) => _polacz(),
+                            style: TextStyle(
+                                fontFamily: 'SzperaczMono',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                                color: _K.wpis,
+                                shadows: []),
+                            cursorColor: _K.wpis,
+                            decoration: InputDecoration(
+                              isDense: true,
+                              border: InputBorder.none,
+                              hintText: '123456789',
+                              hintStyle:
+                                  TextStyle(color: sk(0xFF8A7A5A), shadows: []),
+                              contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 6),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )),
             SizedBox(height: 14),
             Row(
               children: [
