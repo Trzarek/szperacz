@@ -1533,9 +1533,11 @@ class _SzperaczKlientState extends State<SzperaczKlient> {
             // 491.4: wejście serwisanta schowane w małym napisie (dalej PIN).
             TextButton(
               onPressed: () => szperaczTryb.value = 'wybor',
-              child: Text('serwis',
-                  style:
-                      TextStyle(fontSize: 10, color: _K.opis.withOpacity(0.6))),
+              child: Text('SERWISANT',
+                  style: TextStyle(
+                      fontFamily: 'SzperaczSlab',
+                      fontSize: 12,
+                      color: _K.zlotoJasne)),
             ),
           ],
         ),
