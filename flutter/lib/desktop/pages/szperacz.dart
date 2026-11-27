@@ -1198,7 +1198,13 @@ class _DopasujOknoState extends State<_DopasujOkno> {
               return false;
             },
             child: SizeChangedLayoutNotifier(
-              child: KeyedSubtree(key: _tresc, child: widget.okno),
+              // 495: treść mierzona w naturalnej szerokości — przy przejściu
+              // do szerszego panelu serwisanta okno się powiększa.
+              child: UnconstrainedBox(
+                constrainedAxis: Axis.vertical,
+                clipBehavior: Clip.hardEdge,
+                child: KeyedSubtree(key: _tresc, child: widget.okno),
+              ),
             ),
           ),
         ),
