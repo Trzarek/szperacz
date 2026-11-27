@@ -1149,7 +1149,6 @@ class _DopasujOknoState extends State<_DopasujOkno> {
   static const _margines = 38.0;
   final _obszar = GlobalKey();
   final _tresc = GlobalKey();
-  Size? _ostatni;
 
   void _dopasuj() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -1166,22 +1165,28 @@ class _DopasujOknoState extends State<_DopasujOkno> {
           (okno.height - o.size.height + t.size.height + 2 * _margines)
               .roundToDouble(),
         );
-        if (_ostatni != null &&
-            (cel.width - _ostatni!.width).abs() < 3 &&
-            (cel.height - _ostatni!.height).abs() < 3) {
-          return;
-        }
+        // 495: porównanie tylko z faktycznym rozmiarem okna — przy starcie
+        // program może je potem przywrócić do zapamiętanego rozmiaru.
         if ((cel.width - okno.width).abs() < 3 &&
             (cel.height - okno.height).abs() < 3) {
           _ostatni = cel;
           return;
         }
-        _ostatni = cel;
         await windowManager.setMinimumSize(Size(200, 200));
         await windowManager.setSize(cel);
         await windowManager.center();
       } catch (_) {}
     });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 495: ponowne dopasowanie po starcie i po przełączeniu trybu
+    // (okno bywa przestawiane przez przywracanie pozycji).
+    for (final ms in [300, 1000, 2500]) {
+      Future.delayed(Duration(milliseconds: ms), _dopasuj);
+    }
   }
 
   @override
