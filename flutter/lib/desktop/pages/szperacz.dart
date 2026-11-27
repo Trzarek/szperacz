@@ -1169,7 +1169,6 @@ class _DopasujOknoState extends State<_DopasujOkno> {
         // program może je potem przywrócić do zapamiętanego rozmiaru.
         if ((cel.width - okno.width).abs() < 3 &&
             (cel.height - okno.height).abs() < 3) {
-          _ostatni = cel;
           return;
         }
         await windowManager.setMinimumSize(Size(200, 200));
