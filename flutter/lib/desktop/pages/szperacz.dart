@@ -1405,6 +1405,8 @@ class _SzperaczKlientState extends State<SzperaczKlient> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(Duration(seconds: 1), (_) => _sprawdzSesje());
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => szperaczStartWTrybieSerwisanta());
     bind.mainGetOption(key: 'szperacz-kod-staly').then((v) {
       if (mounted) setState(() => _staly = v.isNotEmpty);
     });
@@ -2440,6 +2442,19 @@ Map<String, dynamic>? _dopuszczenie() {
     return jsonDecode(bind.szperaczOdszyfruj(dane: s)) as Map<String, dynamic>;
   } catch (_) {
     return null;
+  }
+}
+
+/// 494: przy starcie programu komputer serwisanta (ważne dopuszczenie po PIN-ie)
+/// otwiera się od razu w panelu serwisanta; u klienta nic się nie zmienia.
+bool _startSprawdzony = false;
+void szperaczStartWTrybieSerwisanta() {
+  if (_startSprawdzony) return;
+  _startSprawdzony = true;
+  final d = _dopuszczenie();
+  final teraz = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  if (d != null && (d['do'] as int? ?? 0) > teraz) {
+    szperaczTryb.value = 'operator';
   }
 }
 
