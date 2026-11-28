@@ -1146,7 +1146,7 @@ class _DopasujOkno extends StatefulWidget {
 }
 
 class _DopasujOknoState extends State<_DopasujOkno> {
-  static const _margines = 38.0;
+  static const _margines = 0.0; // 497: okno = sama etykieta
   final _obszar = GlobalKey();
   final _tresc = GlobalKey();
 
@@ -1207,7 +1207,25 @@ class _DopasujOknoState extends State<_DopasujOkno> {
               child: UnconstrainedBox(
                 constrainedAxis: Axis.vertical,
                 clipBehavior: Clip.hardEdge,
-                child: KeyedSubtree(key: _tresc, child: widget.okno),
+                // 497: etykieta jest oknem — przeciąganie za nią,
+                // w rogu małe klawisze „zwiń” i „zamknij”.
+                child: KeyedSubtree(
+                  key: _tresc,
+                  child: Stack(children: [
+                    DragToMoveArea(child: widget.okno),
+                    Positioned(
+                      top: 12,
+                      right: 14,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        _klawiszOkna(Icons.remove_rounded, 'Zwiń',
+                            () => windowManager.minimize()),
+                        SizedBox(width: 4),
+                        _klawiszOkna(Icons.close_rounded, 'Zamknij',
+                            () => windowManager.close()),
+                      ]),
+                    ),
+                  ]),
+                ),
               ),
             ),
           ),
@@ -1216,6 +1234,27 @@ class _DopasujOknoState extends State<_DopasujOkno> {
     );
   }
 }
+
+Widget _klawiszOkna(IconData ikona, String podpowiedz, VoidCallback onTap) =>
+    Tooltip(
+      message: podpowiedz,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+              color: sk(0x66000000),
+              border: Border.all(color: sk(0xB3C9A227)),
+            ),
+            child: Icon(ikona, size: 15, color: _K.zlotoJasne),
+          ),
+        ),
+      ),
+    );
 
 class SzperaczWybor extends StatefulWidget {
   const SzperaczWybor({Key? key}) : super(key: key);
