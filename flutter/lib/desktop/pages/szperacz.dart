@@ -1093,7 +1093,13 @@ Future<void> _postepAktualizacji(_NowaWersja n) async {
 /// i podmienia go jak dotąd (199.3).
 Future<void> _aktualizuj(_NowaWersja n) async {
   if (Platform.isWindows && bind.mainIsInstalled()) {
-    _postepAktualizacji(n);
+    if (await _uslugaDziala()) {
+      _postepAktualizacji(n);
+    } else {
+      // 498: bez usługi nikt nie dokończy aktualizacji — program sam
+      // pobiera instalator i go uruchamia (Windows zapyta o zgodę).
+      await _aktualizujInstalatorem(n);
+    }
     return;
   }
   final plik = bind.mainGetEnv(key: 'SZPERACZ_PLIK');
@@ -1124,6 +1130,43 @@ Future<void> _aktualizuj(_NowaWersja n) async {
     await Process.start('cmd', ['/c', skrypt], mode: ProcessStartMode.detached);
     gFFI.dialogManager.dismissAll();
     exit(0);
+  } catch (e) {
+    gFFI.dialogManager.dismissAll();
+    showToast(
+        'Aktualizacja nie powiodła się ($e). Pobierz ze strony szperacz.minitel24.pl.');
+  }
+}
+
+/// 498: czy usługa „Szperacz Service” jest uruchomiona.
+Future<bool> _uslugaDziala() async {
+  try {
+    final r = await Process.run('sc', ['query', 'Szperacz Service']);
+    return r.stdout.toString().contains('RUNNING');
+  } catch (_) {
+    return true; // nie wiemy — zostaje zwykła droga przez usługę
+  }
+}
+
+/// 498: pobranie instalatora do katalogu tymczasowego, sprawdzenie sumy
+/// i uruchomienie; instalator przywraca też usługę.
+Future<void> _aktualizujInstalatorem(_NowaWersja n) async {
+  gFFI.dialogManager.showLoading('Pobieranie wersji ${n.wersja}…');
+  try {
+    final r = await http.get(Uri.parse(n.url)).timeout(Duration(minutes: 10));
+    if (r.statusCode != 200) throw 'HTTP ${r.statusCode}';
+    final plik =
+        '${Directory.systemTemp.path}\\Szperacz-instalator-${n.wersja}.exe';
+    await File(plik).writeAsBytes(r.bodyBytes, flush: true);
+    final suma = bind.szperaczSha256Pliku(sciezka: plik);
+    if (n.sha256.isNotEmpty && suma != n.sha256) {
+      await File(plik).delete();
+      throw 'zła suma kontrolna';
+    }
+    await Process.start('cmd', ['/c', 'start', '', plik],
+        mode: ProcessStartMode.detached);
+    gFFI.dialogManager.dismissAll();
+    showToast(
+        'Uruchomiono instalator ${n.wersja} — potwierdź w okienku Windows.');
   } catch (e) {
     gFFI.dialogManager.dismissAll();
     showToast(
