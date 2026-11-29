@@ -964,12 +964,13 @@ class SzperaczWstegaNowejWersji extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                width: 90,
+                // 499: jeden klawisz AKTUALIZUJ — od razu aktualizacja.
+                width: 112,
                 child: Klawisz3D(
-                  tekst: 'POBIERZ',
+                  tekst: 'AKTUALIZUJ',
                   wysokosc: 26,
                   rozmiarNapisu: 9,
-                  onTap: () => _potwierdzAktualizacje(n),
+                  onTap: () => _aktualizuj(n),
                 ),
               ),
             ],
